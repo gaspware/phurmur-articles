@@ -4,7 +4,13 @@ Sections for articles, with pictures, a table of contents and a page of their ow
 
 - A topic in the sections you choose is an article: it shows how long it takes to read, and from three headings it gets a table of contents. Replies are the comments.
 - All articles are at `/x/articles/`, with the first picture of each. Add that address to the menu of your forum.
-- The block **Latest articles** puts them on the front page.
+- **Three front pages** to choose from under **Admin → Front page**, with Phurmur 0.19 or newer:
+  - *Magazine*: one big article, others beside it, and a row for each section. Pin an article in its section to keep it on top.
+  - *Blog*: one article below the other, with a large picture and the first lines of each.
+  - *Cards*: a grid with the newest one larger.
+
+  The newest topics from the forum can stand beside them. The forum itself moves to `/forum` and gets a link at the top.
+- The block **Latest articles** puts some of them on the forum's own front page instead.
 
 Choose the sections on the page of the extension under **Admin → Extensions**. To decide who writes articles, set who may start topics in those sections under **Admin → Groups**. Nothing is stored apart from the topics, so turning it off loses nothing.
 

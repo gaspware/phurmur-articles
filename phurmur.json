@@ -1,13 +1,14 @@
 {
   "id": "articles",
   "name": "Articles",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Sections for articles, with pictures, a table of contents and a page of their own. Replies are the comments.",
   "api": 1,
   "capabilities": ["pages"],
   "settings": [
     { "key": "sections", "label": "Topics in these sections are articles", "type": "sections", "help": "Who may start topics there can write articles. Set that under Groups." },
-    { "key": "title", "label": "Name of the page with all articles", "type": "text", "default": "Articles" }
+    { "key": "title", "label": "Name of the page with all articles", "type": "text", "default": "Articles" },
+    { "key": "forumTopics", "label": "Show new topics from the forum beside the articles", "type": "checkbox", "default": true, "help": "On the magazine and blog front pages, which you choose under Front page." }
   ],
   "styles": ["articles.css"]
 }
