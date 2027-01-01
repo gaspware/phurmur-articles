@@ -1,0 +1,13 @@
+{
+  "id": "articles",
+  "name": "Articles",
+  "version": "1.0.0",
+  "description": "Sections for articles, with pictures, a table of contents and a page of their own. Replies are the comments.",
+  "api": 1,
+  "capabilities": ["pages"],
+  "settings": [
+    { "key": "sections", "label": "Topics in these sections are articles", "type": "sections", "help": "Who may start topics there can write articles. Set that under Groups." },
+    { "key": "title", "label": "Name of the page with all articles", "type": "text", "default": "Articles" }
+  ],
+  "styles": ["articles.css"]
+}
