@@ -22,5 +22,20 @@
   "Title": "Tittel",
   "How many": "Hvor mange",
   "Show the newest one larger": "Vis den nyeste større",
-  "All articles": "Alle artikler"
+  "All articles": "Alle artikler",
+  "Show new topics from the forum beside the articles": "Vis nye emner fra forumet ved siden av artiklene",
+  "On the magazine and blog front pages, which you choose under Front page.": "På forsidene Magasin og Blogg, som du velger under Forside.",
+  "New in the forum": "Nytt i forumet",
+  "Go to the forum": "Gå til forumet",
+  "Pages": "Sider",
+  "More articles": "Flere artikler",
+  "See all": "Se alle",
+  "Read on": "Les videre",
+  "Read “{title}”": "Les «{title}»",
+  "Magazine": "Magasin",
+  "One big article with others beside it, and a row for each section. Pin an article to keep it on top.": "Én stor artikkel med andre ved siden av, og en rad for hver kategori. Fest en artikkel for å holde den øverst.",
+  "Blog": "Blogg",
+  "One article below the other, each with a large picture and its first lines.": "Én artikkel under den andre, hver med et stort bilde og de første linjene.",
+  "Cards": "Kort",
+  "Articles as cards of the same size, with the newest one larger.": "Artikler som like store kort, med den nyeste større."
 }

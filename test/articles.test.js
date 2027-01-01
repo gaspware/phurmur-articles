@@ -8,10 +8,10 @@ before(async () => {
   await f.sql`INSERT INTO sections (name, slug) VALUES ('Blog', 'blog'), ('Guides', 'guides')`
   await f.forum.permissions.load(f.sql)
   const rows = await f.sql`SELECT id FROM sections WHERE slug IN ('blog', 'guides')`
-  await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles', ...Object.fromEntries(rows.map((s) => [`sections.${s.id}`, 'yes'])) })
+  await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles', forumTopics: 'yes', ...Object.fromEntries(rows.map((s) => [`sections.${s.id}`, 'yes'])) })
   bo = await f.member('bo')
 })
-after(() => f.close())
+after(() => f?.close())
 const write = async (section, title, body) => (await bo.post(`/s/${section}/new`, { title, body })).location
 
 test('an article has a table of contents and leads to others', async () => {
@@ -46,6 +46,45 @@ test('the page with all articles', async () => {
   await f.forum.permissions.load(f.sql)
   assert.doesNotMatch((await f.visitor().get('/x/articles/')).text, /How to knot|Guides/)
   assert.equal((await f.visitor().get('/x/articles/?section=guides')).status, 404)
+  assert.deepEqual(f.errors, [])
+})
+
+test('front pages', async () => {
+  const choose = (id) => f.admin.post('/admin/front', { front: `articles:${id}` })
+  const visitor = f.visitor()
+  assert.match((await f.admin.get('/admin/front')).text, /Magazine[^]*Blog[^]*Cards/)
+  for (const id of ['magazine', 'blog', 'cards']) {
+    assert.equal((await choose(id)).status, 303)
+    const page = (await visitor.get('/')).text
+    assert.ok(page.includes('Long read') && page.includes('Another'), id)
+    // Visitors can't see this section since the last test.
+    assert.doesNotMatch(page, /How to knot|Guides/)
+    if (id !== 'cards') assert.match(page, /New in the forum[^]*Plain/)
+  }
+  // The pinned one leads the magazine.
+  await choose('magazine')
+  const hero = async () => /articles-hero[^]*?<h2><a[^>]*>([^<]*)/.exec((await f.admin.get('/')).text)[1]
+  assert.equal(await hero(), 'How to knot')
+  await f.sql`UPDATE topics SET pinned = true WHERE title = 'Long read'`
+  assert.equal(await hero(), 'Long read')
+  assert.match((await f.admin.get('/')).text, /section=guides[^]*How to knot/)
+
+  await choose('blog')
+  const [{ id }] = await f.sql`SELECT id FROM sections WHERE slug = 'blog'`
+  for (let i = 1; i <= 6; i++) {
+    const [topic] = await f.sql`INSERT INTO topics (section_id, author_id, title) VALUES (${id}, ${bo.id}, ${`Entry ${i}`}) RETURNING id`
+    await f.sql`INSERT INTO posts (topic_id, author_id, number, body) VALUES (${topic.id}, ${bo.id}, 1, 'Text')`
+  }
+  assert.match((await visitor.get('/')).text, /href="\/\?page=2"/)
+  const second = (await visitor.get('/?page=2')).text
+  assert.match(second, /Long read[^]*href="\/">Newer/)
+  assert.doesNotMatch(second, /Entry/)
+  assert.equal((await visitor.get('/?page=9')).location, '/')
+  await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles', [`sections.${id}`]: 'yes' })
+  assert.doesNotMatch((await visitor.get('/')).text, /New in the forum/)
+  // Without articles to read, the forum shows.
+  await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles' })
+  assert.match((await visitor.get('/')).text, /href="\/s\/general"/)
   assert.deepEqual(f.errors, [])
 })
 

@@ -30,6 +30,108 @@ export default function (phurmur) {
     })}</ul>`
   }
 
+  // The front pages an admin can choose
+
+  const front = async ({ can, query }, render, { many, paged = false }) => {
+    const sections = await visible(can)
+    if (!sections.length) return null
+    const sectionIds = sections.map((s) => s.id)
+    const page = paged && /^[1-9]\d{0,4}$/.test(query.page ?? '') ? Number(query.page) : 1
+    const topics = await phurmur.topics.newest({ sectionIds, limit: many + 1, offset: (page - 1) * many })
+    if (!topics.length) return page > 1 ? { redirect: '/' } : null
+    return { body: await render({ sections, sectionIds, topics: topics.slice(0, many), page, more: topics.length > many, can }) }
+  }
+  /** The newest topics that aren't articles. */
+  const forumTopics = async (can, limit) => {
+    if (!phurmur.setting('forumTopics')) return null
+    const sectionIds = (await phurmur.sections.list()).filter((s) => !s.extension && !chosen.has(s.id) && can('section.view', s.id)).map((s) => s.id)
+    const topics = sectionIds.length ? await phurmur.topics.newest({ sectionIds, limit }) : []
+    return topics.length > 0 && html`<section><h2 class="articles-label">${t('New in the forum')}</h2>
+      <ul class="articles-lines">${topics.map((x) => html`<li><a href="${phurmur.topics.url(x)}">${x.title}</a> <span class="meta">${x.author && html`${x.author} · `}${phurmur.date(x.createdAt)}</span></li>`)}</ul>
+      <p><a href="/forum">${t('Go to the forum')}</a></p></section>`
+  }
+  const sectionList = (sections) => sections.length > 1 && html`<nav aria-label="${t('Sections')}"><h2 class="articles-label">${t('Sections')}</h2>
+    <ul class="articles-lines">${sections.map((s) => html`<li><a href="${phurmur.url('')}?section=${s.slug}">${s.icon && `${s.icon} `}${s.name}</a></li>`)}</ul></nav>`
+  const Write = (sections, can) => {
+    const open = sections.filter((s) => can('topic.create', s.id))
+    return open.length > 0 && html`<p class="row">${open.length === 1 ? html`<a class="button quiet" href="/s/${open[0].slug}/new">${t('Write an article')}</a>` : html`<a class="button quiet" href="/new">${t('Write an article')}</a>`}</p>`
+  }
+  const Pages = (page, more) => (page > 1 || more) && html`<nav class="row articles-pages" aria-label="${t('Pages')}">${page > 1 && html`<a class="button quiet" href="/${page > 2 && html`?page=${page - 1}`}">${t('Newer')}</a>`}${more && html`<a class="button quiet" href="/?page=${page + 1}">${t('Older')}</a>`}</nav>`
+  /** Everything about an article that the designs put together in their own way. */
+  const details = async (topics, sections, length) => {
+    const first = await phurmur.posts.first(topics.map((x) => x.id))
+    const names = new Map(sections.map((s) => [s.id, s]))
+    return topics.filter((x) => first.has(x.id)).map((topic) => {
+      const post = first.get(topic.id)
+      const { text, image } = phurmur.summary(post.body, length)
+      const href = phurmur.topics.url(topic)
+      const section = names.get(topic.sectionId)
+      return {
+        topic, text, post, href,
+        picture: (eager) => image && html`<a class="articles-picture" href="${href}" tabindex="-1" aria-hidden="true"><img src="${image}" alt="" loading="${eager ? 'eager' : 'lazy'}"></a>`,
+        kicker: section && sections.length > 1 && html`<p class="articles-kicker"><a href="${phurmur.url('')}?section=${section.slug}">${section.name}</a></p>`,
+        title: html`<a href="${href}">${topic.title}</a>`,
+        about: html`<p class="meta">${phurmur.person(post)} · ${phurmur.date(topic.createdAt)} · ${readingTime(post.body)}${topic.replyCount > 0 && html` · ${tn('{n} comment', '{n} comments', topic.replyCount)}`}</p>`,
+        short: html`<p class="meta">${phurmur.date(topic.createdAt)} · ${readingTime(post.body)}</p>`,
+      }
+    })
+  }
+
+  const magazine = async ({ sections, sectionIds, topics, can }) => {
+    // What a moderator pins in its section is the big one.
+    const [pinned] = await phurmur.topics.newest({ sectionIds, pinned: true, limit: 1 })
+    const order = pinned ? [pinned, ...topics.filter((x) => x.id !== pinned.id)] : topics
+    const [lead, ...others] = await details(order, sections, 280)
+    if (!lead) return null
+    const beside = others.slice(0, 4)
+    const used = new Set([lead, ...beside].map((x) => x.topic.id))
+    const Tile = (x, kicker) => html`<li>${x.picture()}<div>${kicker && x.kicker}<h3>${x.title}</h3>${x.short}</div></li>`
+    // With several sections each has a row of its own, and with one the rest just follow.
+    const rows = sections.length > 1
+      ? await Promise.all(sections.map(async (s) => ({ section: s, list: await details((await phurmur.topics.newest({ sectionIds: [s.id], limit: 9 })).filter((x) => !used.has(x.id)).slice(0, 4), sections, 120) })))
+      : [{ list: others.slice(4, 12) }]
+    const talk = await forumTopics(can, 6)
+    return html`<div class="articles-magazine">
+      <div class="articles-top${beside.length ? '' : ' articles-alone'}">
+        <article class="articles-hero">${lead.picture(true)}<div>${lead.kicker}<h2>${lead.title}</h2><p class="articles-intro">${lead.text}</p>${lead.about}</div></article>
+        ${beside.length > 0 && html`<ul class="articles-beside">${beside.map((x) => Tile(x, true))}</ul>`}
+      </div>
+      <div class="articles-columns${talk ? '' : ' articles-alone'}">
+        <div>
+          ${rows.filter((r) => r.list.length).map((r) => html`<section>
+            <div class="articles-head"><h2 class="articles-label">${r.section ? r.section.name : t('More articles')}</h2>${r.section && html`<a href="${phurmur.url('')}?section=${r.section.slug}">${t('See all')}</a>`}</div>
+            <ul class="articles-tiles">${r.list.map((x) => Tile(x))}</ul></section>`)}
+          <div class="row"><a class="button" href="${phurmur.url('')}">${t('All articles')}</a>${Write(sections, can)}</div>
+        </div>
+        ${talk && html`<aside>${talk}</aside>`}
+      </div>
+    </div>`
+  }
+
+  const blog = async ({ sections, topics, page, more, can }) => {
+    const list = await details(topics, sections, 600)
+    const side = [Write(sections, can), sectionList(sections), await forumTopics(can, 6)].filter(Boolean)
+    return html`<div class="articles-blog articles-columns${side.length ? '' : ' articles-alone'}">
+      <div>${list.map((x, i) => html`<article>${x.kicker}<h2>${x.title}</h2>${x.about}${x.picture(i === 0)}<p class="articles-intro">${x.text}</p><p><a class="button quiet" href="${x.href}" aria-label="${t('Read “{title}”', { title: x.topic.title })}">${t('Read on')}</a></p></article>`)}
+        ${Pages(page, more)}</div>
+      ${side.length > 0 && html`<aside>${side}</aside>`}
+    </div>`
+  }
+
+  // Older versions of Phurmur have only the block below.
+  phurmur.frontPage?.({
+    id: 'magazine', name: 'Magazine', description: 'One big article with others beside it, and a row for each section. Pin an article to keep it on top.',
+    render: (request) => front(request, magazine, { many: 13 }),
+  })
+  phurmur.frontPage?.({
+    id: 'blog', name: 'Blog', description: 'One article below the other, each with a large picture and its first lines.',
+    render: (request) => front(request, blog, { many: 6, paged: true }),
+  })
+  phurmur.frontPage?.({
+    id: 'cards', name: 'Cards', description: 'Articles as cards of the same size, with the newest one larger.',
+    render: (request) => front(request, async ({ topics, page, more, sections, can }) => html`${await cards(topics, { lead: page === 1 })}<div class="row">${Pages(page, more)}${Write(sections, can)}</div>`, { many: PAGE + 1, paged: true }),
+  })
+
   // The article itself
 
   phurmur.postHtml(async (body, post) => {
