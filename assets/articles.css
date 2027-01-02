@@ -82,6 +82,7 @@
 .designed > .articles-heading { max-width: 56rem; padding-block: clamp(1rem, 4vw, 2.5rem) 0; text-align: center; }
 .articles-heading .articles-kicker { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; }
 .articles-heading h1 { margin: .7rem auto 1.3rem; font-size: clamp(2.1rem, 1.3rem + 3.6vw, 3.8rem); line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.articles-summary { max-width: 42rem; margin: 0 auto 1.3rem; font-size: clamp(1.1rem, 1rem + .6vw, 1.35rem); line-height: 1.5; text-wrap: balance; overflow-wrap: anywhere; }
 .articles-heading .meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .45rem; margin: 0; font-size: .95rem; }
 .articles-heading .by { gap: .45rem; }
 .designed > .articles-field { max-width: none; padding: clamp(2.2rem, 7vw, 5rem) clamp(1rem, 5vw, 4rem); border-radius: var(--ph-radius); background: linear-gradient(135deg, color-mix(in srgb, var(--ph-accent) 42%, var(--ph-panel)), color-mix(in srgb, var(--ph-accent) 12%, var(--ph-panel)) 55%, color-mix(in srgb, var(--ph-link) 24%, var(--ph-panel))); }
@@ -100,8 +101,8 @@
 .designed .articles-text > :is(.md-wide, .md-gallery) { max-width: none; margin-block: 2.2rem; }
 .designed .articles-text > :is(p, ul, ol) { margin-block: 1.1em; }
 .designed .articles-text > :first-child { margin-top: 0; }
-/* The first paragraph leads into the rest. */
-.designed .articles-text > p:first-child { font-size: 1.22em; line-height: 1.55; }
+/* The first paragraph leads into the rest, unless a summary does. */
+.designed .body:not(.articles-introduced) .articles-text > p:first-child { font-size: 1.22em; line-height: 1.55; }
 .designed .articles-text :is(h3, h4, h5, h6) { font-family: var(--ph-font-heading); text-wrap: balance; }
 .designed .articles-text h3 { margin-top: 2em; font-size: 1.55em; }
 .designed .articles-text h4 { margin-top: 1.7em; font-size: 1.25em; }

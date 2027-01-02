@@ -9,15 +9,25 @@ export default function (phurmur) {
   const pageTitle = () => t(phurmur.setting('title') || 'Articles')
   const visible = async (can) => (await phurmur.sections.list()).filter((s) => chosen.has(s.id) && can('section.view', s.id))
 
+  /** The sections where someone may write articles, and where the button for it leads. */
+  const writable = async (can) => (await visible(can)).filter((s) => can('topic.create', s.id))
+  const writeAt = (open) => (open.length === 1 ? `/s/${open[0].slug}/new` : phurmur.url('write'))
+
   const minutes = (text) => Math.max(1, Math.round(text.split(/\s+/).length / 220))
   const readingTime = (text) => tn('{n} minute to read', '{n} minutes to read', minutes(text))
+
+  /** The picture and the words in lists: what the author chose, or else the start of the text. */
+  const short = (topic, post, length) => {
+    const { text, image } = phurmur.summary(post.body, length)
+    return { text: topic.summary || text, image: topic.picture ?? image }
+  }
 
   const cards = async (topics, { lead = false } = {}) => {
     const first = await phurmur.posts.first(topics.map((x) => x.id))
     return html`<ul class="articles-cards">${topics.filter((x) => first.has(x.id)).map((topic, i) => {
       const post = first.get(topic.id)
       const big = lead && i === 0
-      const { text, image } = phurmur.summary(post.body, big ? 320 : 160)
+      const { text, image } = short(topic, post, big ? 320 : 160)
       const href = phurmur.topics.url(topic)
       return html`<li class="panel${big ? ' articles-lead' : ''}">
         ${image && html`<a class="articles-picture" href="${href}" tabindex="-1" aria-hidden="true"><img src="${image}" alt="" loading="lazy"></a>`}
@@ -44,7 +54,7 @@ export default function (phurmur) {
     const names = new Map(sections.map((s) => [s.id, s]))
     return topics.filter((x) => first.has(x.id)).map((topic) => {
       const post = first.get(topic.id)
-      const { text, image } = phurmur.summary(post.body, length)
+      const { text, image } = short(topic, post, length)
       const href = phurmur.topics.url(topic)
       const section = names.get(topic.sectionId)
       return {
@@ -174,8 +184,8 @@ export default function (phurmur) {
   phurmur.block({
     slug: 'write', name: 'Button to write an article', description: 'Only shown to those who may write one',
     render: async (data, { can }) => {
-      const open = (await visible(can)).filter((s) => can('topic.create', s.id))
-      return open.length > 0 && html`<p class="row articles-write"><a class="button quiet" href="${open.length === 1 ? `/s/${open[0].slug}/new` : '/new'}">${t('Write an article')}</a></p>`
+      const open = await writable(can)
+      return open.length > 0 && html`<p class="row articles-write"><a class="button quiet" href="${writeAt(open)}">${t('Write an article')}</a></p>`
     },
   })
 
@@ -219,19 +229,22 @@ export default function (phurmur) {
       },
     })
     phurmur.topicPage({
-      section: (id) => chosen.has(id), layout: 'article', blocks: true, words: { write: 'Write an article', publish: 'Publish article' },
+      section: (id) => chosen.has(id), layout: 'article', blocks: true, lead: true, words: { write: 'Write an article', publish: 'Publish article' },
       render: ({ topic, section, post, body, tags, tools }) => {
-        // A picture at the very start goes above the text, as wide as the page.
-        const [all, before, , wide, , plain] = opening.exec(String(body)) ?? ['', '']
-        const picture = wide ?? plain
+        // Without a featured image, a picture at the very start goes above the text, as wide as the page.
+        const [all, before, , wide, , plain] = (!topic.picture && opening.exec(String(body))) || ['', '']
+        const picture = topic.picture
+          ? html`<img src="${topic.picture}" alt="${topic.caption}">${topic.caption && html`<figcaption>${topic.caption}</figcaption>`}`
+          : (wide ?? plain) && phurmur.raw(wide ?? plain)
         // Without a picture the title stands on a field of colour, so that a short article looks like one too.
         return html`<header class="articles-heading${!picture && ' articles-field'}">
             <p class="articles-kicker"><a href="${phurmur.url('')}?section=${section.slug}">${section.name}</a></p>
             <h1>${topic.title}</h1>
+            ${topic.summary && html`<p class="articles-summary">${topic.summary}</p>`}
             <p class="meta">${phurmur.person(post)} · ${phurmur.date(topic.createdAt)} · ${readingTime(post.body)}${post.editedAt && html` · ${t('Changed')} ${phurmur.date(post.editedAt)}`}</p>
           </header>
-          ${picture && html`<figure class="articles-opening">${phurmur.raw(picture)}</figure>`}
-          <div class="body${phurmur.setting('serif') && ' articles-serif'}">${phurmur.raw(before + String(body).slice(all.length))}</div>
+          ${picture && html`<figure class="articles-opening">${picture}</figure>`}
+          <div class="body${phurmur.setting('serif') && ' articles-serif'}${topic.summary && ' articles-introduced'}">${phurmur.raw(before + String(body).slice(all.length))}</div>
           ${tags}${tools}`
       },
     })
@@ -266,6 +279,21 @@ export default function (phurmur) {
     render: (section) => chosen.has(section.id) && html`<p><a class="button quiet" href="${phurmur.url('')}?section=${section.slug}">${t('Read as articles')}</a></p>`,
   })
 
+  // Writing one
+
+  if (chosen.size) phurmur.link({ place: 'menu', label: 'Write an article', path: 'write', permission: 'topic.create', sections: () => [...chosen] })
+  phurmur.route('GET', 'write', async ({ member, can }) => {
+    if (!member) return { redirect: `/sign-in?next=${encodeURIComponent(phurmur.url('write'))}` }
+    const open = await writable(can)
+    if (open.length === 1) return { redirect: writeAt(open) }
+    return {
+      title: t('Write an article'),
+      body: open.length ? html`<p class="lead">${t('Choose where it belongs.')}</p>
+        <ul class="articles-cards">${open.map((s) => html`<li class="panel"><div><h2><a href="/s/${s.slug}/new">${s.icon && `${s.icon} `}${s.name}</a></h2>${s.description && html`<p>${s.description}</p>`}</div></li>`)}</ul>`
+        : html`<p>${t('You can’t write articles here.')}</p>`,
+    }
+  })
+
   // All articles
 
   phurmur.layout?.({ id: 'all', name: 'All articles', blocks: {}, example: () => phurmur.url('') })
@@ -281,14 +309,14 @@ export default function (phurmur) {
       const words = new URLSearchParams(Object.entries({ section: one?.slug, ...change }).filter(([, v]) => v)).toString()
       return phurmur.url('') + (words && `?${words}`)
     }
-    const writeIn = (one ? [one] : sections).filter((s) => can('topic.create', s.id))
+    const open = (await writable(can)).filter((s) => !one || s.id === one.id)
     return {
       title: one ? one.name : pageTitle(), layout: 'all',
       // For search engines and shared links. Phurmur before 0.21.1 leaves it out.
       meta: { description: one?.description || undefined, path: address({ page: page > 1 ? page : undefined }) },
       body: html`
         ${sections.length > 1 && html`<nav class="tabs" aria-label="${t('Sections')}"><a href="${phurmur.url('')}"${!one && html` aria-current="page"`}>${t('All')}</a>${sections.map((s) => html`<a href="${phurmur.url('')}?section=${s.slug}"${s === one && html` aria-current="page"`}>${s.name}</a>`)}</nav>`}
-        ${writeIn.length === 1 && html`<p><a class="button" href="/s/${writeIn[0].slug}/new">${t('Write an article')}</a></p>`}
+        ${open.length > 0 && html`<p><a class="button" href="${writeAt(open)}">${t('Write an article')}</a></p>`}
         ${topics.length ? await cards(topics.slice(0, PAGE), { lead: page === 1 }) : html`<p>${t('There are no articles yet.')}</p>`}
         <p class="row">${page > 1 && html`<a href="${address({ page: page > 2 ? page - 1 : undefined })}">${t('Newer')}</a>`}${topics.length > PAGE && html`<a href="${address({ page: page + 1 })}">${t('Older')}</a>`}</p>`,
     }
