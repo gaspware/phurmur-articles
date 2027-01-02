@@ -44,6 +44,23 @@ test('an article is a page with comments', async () => {
   assert.deepEqual(f.errors, [])
 })
 
+test('a featured image and a summary', async () => {
+  const dot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+  const picture = /\/uploads\/([0-9a-f]{32}\.png)/.exec((await bo.upload('/uploads', dot, 'dot.png')).text)[1]
+  const { location } = await bo.post('/s/blog/new', { title: 'Featured', body: '![Inside](/uploads/0123456789abcdef0123456789abcdef.webp)\n\nThe text', picture, caption: 'By <Bo>', summary: 'In a few words' })
+  const page = (await bo.get(location)).text
+  assert.match(page, new RegExp(`<h1>Featured</h1>\\s*<p class="articles-summary">In a few words</p>[^]*articles-opening"><img src="/uploads/${picture}" alt="By &lt;Bo&gt;"><figcaption>By &lt;Bo&gt;</figcaption></figure>[^]*articles-introduced[^]*<img[^>]*0123456789abcdef`))
+  assert.match((await bo.get('/x/articles/')).text, new RegExp(`${picture}[^]*Featured[^]*In a few words`))
+  // Two sections to choose from, and only those with articles.
+  const choice = (await bo.get('/x/articles/write')).text
+  assert.match(choice, /\/s\/blog\/new[^]*\/s\/guides\/new/)
+  assert.doesNotMatch(choice, /href="\/s\/general\/new"/)
+  assert.match((await bo.get('/')).text, /href="\/x\/articles\/write">Write an article/)
+  assert.match((await f.visitor().get('/x/articles/write')).location, /^\/sign-in/)
+  assert.doesNotMatch((await f.visitor().get('/')).text, /articles\/write/)
+  assert.deepEqual(f.errors, [])
+})
+
 test('the page with all articles', async () => {
   await write('guides', 'How to knot', 'Take a rope')
   const all = (await f.visitor().get('/x/articles/')).text
