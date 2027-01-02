@@ -74,17 +74,41 @@
   .articles-hero h2 { font-size: 1.5rem; }
 }
 
-/* The page of an article */
-.articles-heading { max-width: 52rem; }
-.articles-heading h1 { margin: .3rem 0 .7rem; font-size: clamp(1.9rem, 1.3rem + 2.6vw, 3rem); line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
-.articles-heading .meta { margin: 0; }
-.articles-heading .by { gap: .45rem; vertical-align: middle; }
-.articles-opening { margin: 1.5rem 0; }
-.articles-opening img { display: block; width: 100%; max-height: 34rem; object-fit: cover; border-radius: var(--ph-radius); }
-.articles-opening figcaption { margin-top: .5rem; font-size: .9rem; color: var(--ph-quiet); }
-/* Wide images and rows of images get the whole width, and the text stays easy to read. */
-.designed .articles-text { max-width: none; }
-.designed .articles-text > * { max-width: 44rem; }
-.designed .articles-text > :is(.md-wide, .md-gallery) { max-width: none; margin-block: 2rem; }
-.designed .articles-text { margin-block: 1rem 1.5rem; font-size: 1.12em; line-height: 1.75; }
+/* The page of an article: one column in the middle, and only pictures wider than it. */
+.designed, .designed ~ * { --articles-column: 42rem; }
+.crumbs:has(~ .designed) { display: none; }
+.designed > *, .designed ~ * { max-width: var(--articles-column); margin-inline: auto; }
+.designed { max-width: none; margin-bottom: 3.5rem; }
+.designed > .articles-heading { max-width: 56rem; padding-block: clamp(1rem, 4vw, 2.5rem) 0; text-align: center; }
+.articles-heading .articles-kicker { font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; }
+.articles-heading h1 { margin: .7rem auto 1.3rem; font-size: clamp(2.1rem, 1.3rem + 3.6vw, 3.8rem); line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: anywhere; }
+.articles-heading .meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .45rem; margin: 0; font-size: .95rem; }
+.articles-heading .by { gap: .45rem; }
+.designed > .articles-field { max-width: none; padding: clamp(2.2rem, 7vw, 5rem) clamp(1rem, 5vw, 4rem); border-radius: var(--ph-radius); background: linear-gradient(135deg, color-mix(in srgb, var(--ph-accent) 42%, var(--ph-panel)), color-mix(in srgb, var(--ph-accent) 12%, var(--ph-panel)) 55%, color-mix(in srgb, var(--ph-link) 24%, var(--ph-panel))); }
+.articles-field h1 { max-width: 52rem; }
+.articles-field .avatar { background: color-mix(in srgb, var(--ph-background) 70%, transparent); color: var(--ph-text); }
+.articles-field :is(.meta, .articles-kicker a) { color: var(--ph-text); }
+.designed > .articles-opening { max-width: 68rem; margin-block: clamp(1.5rem, 4vw, 2.5rem) 0; }
+.articles-opening img { display: block; width: 100%; max-height: 38rem; object-fit: cover; border-radius: var(--ph-radius); }
+.articles-opening figcaption { margin-top: .5rem; font-size: .9rem; color: var(--ph-quiet); text-align: center; }
+.designed > .body { max-width: 68rem; margin-top: clamp(1.5rem, 4vw, 2.5rem); }
+.designed .articles-contents { max-width: var(--articles-column); margin: 0 auto 2rem; }
+.designed .articles-text { max-width: none; margin-block: 0 2rem; font-size: 1.16em; line-height: 1.75; }
+.designed .articles-serif .articles-text { font-family: Charter, "Iowan Old Style", "Source Serif 4", "Noto Serif", Georgia, serif; }
+/* Wide images and rows of images get more room than the text. */
+.designed .articles-text > * { max-width: var(--articles-column); margin-inline: auto; }
+.designed .articles-text > :is(.md-wide, .md-gallery) { max-width: none; margin-block: 2.2rem; }
+.designed .articles-text > :is(p, ul, ol) { margin-block: 1.1em; }
+.designed .articles-text > :first-child { margin-top: 0; }
+/* The first paragraph leads into the rest. */
+.designed .articles-text > p:first-child { font-size: 1.22em; line-height: 1.55; }
+.designed .articles-text :is(h3, h4, h5, h6) { font-family: var(--ph-font-heading); text-wrap: balance; }
+.designed .articles-text h3 { margin-top: 2em; font-size: 1.55em; }
+.designed .articles-text h4 { margin-top: 1.7em; font-size: 1.25em; }
+.designed .articles-text blockquote { margin-block: 1.8em; padding: 0 0 0 1.4rem; border-left: 3px solid var(--ph-accent); border-radius: 0; background: none; color: var(--ph-text); font-size: 1.2em; font-style: italic; }
 .designed .articles-text img { max-width: 100%; height: auto; border-radius: var(--ph-radius); }
+.designed > footer:not(:has(button, a, p)) { display: none; }
+/* Comments are quieter than posts in a topic. */
+.designed ~ .posts > .post { padding-block: .4rem 1rem; background: none; border: 0; border-bottom: 1px solid var(--ph-line); border-radius: 0; box-shadow: none; }
+.designed ~ .posts > .post > header, .designed ~ .posts > .post > .body { padding-inline: 0; }
+.designed ~ .posts > .post > footer { padding: 0; }

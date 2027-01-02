@@ -33,7 +33,10 @@ test('an article is a page with comments', async () => {
   const article = await write('blog', 'With a picture', '![A knot](/uploads/0123456789abcdef0123456789abcdef.webp)\n\nThe text')
   await f.admin.post(`/t/${article.split('/')[2]}/reply`, { body: 'Well put' })
   const page = (await bo.get(article)).text
-  assert.match(page, /<h1>With a picture<\/h1>[^]*1 minute to read[^]*articles-opening"><img[^]*articles-text">\s*<p>The text[^]*Comments<\/h2>[^]*Well put[^]*<aside[^]*More to read/)
+  assert.match(page, /<h1>With a picture<\/h1>[^]*1 minute to read[^]*articles-opening"><img[^]*articles-text">\s*<p>The text[^]*Comments<\/h2>[^]*Well put[^]*More to read<\/h2>[^]*articles-tiles/)
+  assert.doesNotMatch(page, /articles-field/)
+  assert.match(page, /articles-kicker"><a href="\/x\/articles\/\?section=blog">Blog</)
+  assert.match((await bo.get(await write('blog', 'Only words', 'Short'))).text, /articles-heading articles-field/)
   assert.equal(page.match(/<img [^>]*0123456789abcdef/g).length, 1)
   const wide = (await bo.get(await write('blog', 'Wide', '::::wide\n![A knot](/uploads/0123456789abcdef0123456789abcdef.webp "On the quay")\n::::\n\n::::note Bring\nRope\n::::'))).text
   assert.match(wide, /articles-opening"><img[^>]*><figcaption>On the quay<\/figcaption><\/figure>[^]*articles-text">\s*<div class="md-note"/)

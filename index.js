@@ -158,10 +158,15 @@ export default function (phurmur) {
     schema: { fields: [
       { name: 'title', label: 'Title', type: 'text', default: 'More to read' },
       { name: 'limit', label: 'How many', type: 'number', default: 4, min: 1, max: 20 },
+      { name: 'pictures', label: 'Show pictures', type: 'checkbox', default: false },
     ] },
-    render: async ({ title, limit }, { can, topic }) => {
+    render: async ({ title, limit, pictures }, { can, topic }) => {
       const sections = (await visible(can)).filter((s) => !topic || !isArticle(topic) || s.id === topic.sectionId)
       const topics = sections.length ? (await phurmur.topics.newest({ sectionIds: sections.map((s) => s.id), limit: limit + 1 })).filter((x) => x.id !== topic?.id).slice(0, limit) : []
+      if (pictures && topics.length) {
+        return html`<section class="articles-magazine">${title && html`<div class="articles-head"><h2 class="articles-label">${t(title)}</h2></div>`}
+          <ul class="articles-tiles">${(await details(topics, sections, 120)).map((x) => Tile(x))}</ul></section>`
+      }
       return topics.length > 0 && html`<section>${title && html`<h2 class="articles-label">${t(title)}</h2>`}${Lines(topics)}</section>`
     },
   })
@@ -207,7 +212,7 @@ export default function (phurmur) {
   const ownPage = !!phurmur.topicPage && phurmur.setting('articlePage')
   if (ownPage) {
     phurmur.layout({
-      id: 'article', name: 'An article', blocks: { side: [{ type: 'more' }] },
+      id: 'article', name: 'An article', blocks: { below: [{ type: 'more', data: { limit: 3, pictures: true } }] },
       example: async () => {
         const [topic] = chosen.size ? await phurmur.topics.newest({ sectionIds: [...chosen], limit: 1 }) : []
         return topic ? phurmur.topics.url(topic) : null
@@ -215,16 +220,18 @@ export default function (phurmur) {
     })
     phurmur.topicPage({
       section: (id) => chosen.has(id), layout: 'article', blocks: true, words: { write: 'Write an article', publish: 'Publish article' },
-      render: ({ topic, post, body, tags, tools }) => {
+      render: ({ topic, section, post, body, tags, tools }) => {
         // A picture at the very start goes above the text, as wide as the page.
         const [all, before, , wide, , plain] = opening.exec(String(body)) ?? ['', '']
         const picture = wide ?? plain
-        return html`<header class="articles-heading">
+        // Without a picture the title stands on a field of colour, so that a short article looks like one too.
+        return html`<header class="articles-heading${!picture && ' articles-field'}">
+            <p class="articles-kicker"><a href="${phurmur.url('')}?section=${section.slug}">${section.name}</a></p>
             <h1>${topic.title}</h1>
             <p class="meta">${phurmur.person(post)} · ${phurmur.date(topic.createdAt)} · ${readingTime(post.body)}${post.editedAt && html` · ${t('Changed')} ${phurmur.date(post.editedAt)}`}</p>
           </header>
           ${picture && html`<figure class="articles-opening">${phurmur.raw(picture)}</figure>`}
-          <div class="body">${phurmur.raw(before + String(body).slice(all.length))}</div>
+          <div class="body${phurmur.setting('serif') && ' articles-serif'}">${phurmur.raw(before + String(body).slice(all.length))}</div>
           ${tags}${tools}`
       },
     })

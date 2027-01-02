@@ -2,7 +2,7 @@
 
 Sections for articles, with pictures, a table of contents and a page of their own. An official extension for [Phurmur](https://github.com/gaspware/phurmur) 0.15 or newer, in English and Norwegian.
 
-- A topic in the sections you choose is an article: a page with a large title and picture, how long it takes to read, and a table of contents from three headings. The replies are the comments below. Turn that off in the settings to keep the usual thread.
+- A topic in the sections you choose is an article: a page with the title and picture in large above one column of text, how long it takes to read, and a table of contents from three headings. Without a picture the title stands on a field in the colours of the theme. The first paragraph is set larger as an introduction, and the text in a serif typeface unless you turn that off. The replies are the comments below, and other articles come last. Turn that off in the settings to keep the usual thread.
 - Articles are written with blocks: notes, columns, wide images, images side by side, tables and more. Add one with **Add block** or `/`, and move it with the arrows or by dragging.
 - All articles are at `/x/articles/`, with the first picture of each. Add that address to the menu of your forum.
 - **Three front pages** to choose from under **Admin → Front page**. The forum itself moves to `/forum` and gets a link at the top.
