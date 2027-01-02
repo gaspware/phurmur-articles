@@ -202,6 +202,8 @@ export default function (phurmur) {
 
   // The article itself
 
+  const image = String.raw`(<img [^>]*>(?:<figcaption>[^<]*</figcaption>)?)`
+  const opening = new RegExp(String.raw`^((?:<nav class="articles-contents">[^]*?</nav>)?<div class="articles-text">)\s*(?:<div class="md-wide">\s*<(p|figure)>${image}</\2>\s*</div>|<(p|figure)>${image}</\4>)`)
   const ownPage = !!phurmur.topicPage && phurmur.setting('articlePage')
   if (ownPage) {
     phurmur.layout({
@@ -212,16 +214,17 @@ export default function (phurmur) {
       },
     })
     phurmur.topicPage({
-      section: (id) => chosen.has(id), layout: 'article', words: { write: 'Write an article', publish: 'Publish article' },
+      section: (id) => chosen.has(id), layout: 'article', blocks: true, words: { write: 'Write an article', publish: 'Publish article' },
       render: ({ topic, post, body, tags, tools }) => {
         // A picture at the very start goes above the text, as wide as the page.
-        const [all, before, picture] = /^((?:<nav class="articles-contents">[^]*?<\/nav>)?<div class="articles-text">)\s*<p>(<img [^>]*>)<\/p>/.exec(String(body)) ?? ['', '', '']
+        const [all, before, , wide, , plain] = opening.exec(String(body)) ?? ['', '']
+        const picture = wide ?? plain
         return html`<header class="articles-heading">
             <h1>${topic.title}</h1>
             <p class="meta">${phurmur.person(post)} · ${phurmur.date(topic.createdAt)} · ${readingTime(post.body)}${post.editedAt && html` · ${t('Changed')} ${phurmur.date(post.editedAt)}`}</p>
           </header>
           ${picture && html`<figure class="articles-opening">${phurmur.raw(picture)}</figure>`}
-          ${phurmur.raw(before + String(body).slice(all.length))}
+          <div class="body">${phurmur.raw(before + String(body).slice(all.length))}</div>
           ${tags}${tools}`
       },
     })
@@ -274,7 +277,7 @@ export default function (phurmur) {
     const writeIn = (one ? [one] : sections).filter((s) => can('topic.create', s.id))
     return {
       title: one ? one.name : pageTitle(), layout: 'all',
-      // For search engines and shared links. Phurmur before 0.20.1 leaves it out.
+      // For search engines and shared links. Phurmur before 0.21.1 leaves it out.
       meta: { description: one?.description || undefined, path: address({ page: page > 1 ? page : undefined }) },
       body: html`
         ${sections.length > 1 && html`<nav class="tabs" aria-label="${t('Sections')}"><a href="${phurmur.url('')}"${!one && html` aria-current="page"`}>${t('All')}</a>${sections.map((s) => html`<a href="${phurmur.url('')}?section=${s.slug}"${s === one && html` aria-current="page"`}>${s.name}</a>`)}</nav>`}
