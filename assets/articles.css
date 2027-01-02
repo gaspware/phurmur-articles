@@ -37,8 +37,10 @@
 :is(.articles-magazine, .articles-blog) .by { gap: .4rem; vertical-align: middle; }
 :is(.articles-magazine, .articles-blog) .avatar { width: 1.5rem; height: 1.5rem; font-size: .75rem; }
 :is(.articles-magazine, .articles-blog) .articles-picture img { border-radius: var(--ph-radius); }
-.articles-top, .articles-columns { display: grid; gap: calc(2rem * var(--ph-space)); margin-top: 1rem; }
-.articles-top > *, .articles-columns > * { min-width: 0; }
+/* They adapt to the room the block has, so they can stand anywhere on the page. */
+:is(.b-articles-lead, .b-articles-row) { container-type: inline-size; }
+.articles-top { display: grid; gap: calc(2rem * var(--ph-space)); margin-top: .5rem; }
+.articles-top > * { min-width: 0; }
 .articles-hero h2 { margin: .3rem 0 .6rem; font-size: clamp(1.7rem, 1.2rem + 2.2vw, 2.7rem); line-height: 1.12; text-wrap: balance; }
 .articles-hero > div { margin-top: 1rem; }
 .articles-intro { margin: 0 0 .8rem; font-size: 1.08rem; line-height: 1.6; }
@@ -50,12 +52,11 @@
 .articles-beside h3 { margin: .15rem 0 .3rem; font-size: 1.1rem; line-height: 1.3; }
 .articles-beside .meta, .articles-tiles .meta { margin: 0; }
 .articles-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding-top: .7rem; border-top: 2px solid var(--ph-text); }
-.articles-magazine section { margin-bottom: calc(2rem * var(--ph-space)); }
+.articles-magazine section + section { margin-top: calc(2rem * var(--ph-space)); }
 .articles-tiles { display: grid; gap: 1.3rem 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
 .articles-tiles > li { margin: 0; }
 .articles-tiles .articles-picture { display: block; margin-bottom: .7rem; }
 .articles-tiles h3 { margin: 0 0 .3rem; font-size: 1.05rem; line-height: 1.35; }
-.articles-columns > aside > * { margin-bottom: 1.8rem; }
 .articles-lines { margin-top: .6rem; }
 .articles-lines > li { margin: 0; padding: .6rem 0; border-top: 1px solid var(--ph-line); }
 .articles-lines a { overflow-wrap: anywhere; }
@@ -63,9 +64,22 @@
 .articles-blog article { margin-bottom: calc(2.2rem * var(--ph-space)); padding-bottom: calc(2.2rem * var(--ph-space)); border-bottom: 1px solid var(--ph-line); }
 .articles-blog article h2 { margin: .2rem 0 .5rem; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); line-height: 1.2; text-wrap: balance; }
 .articles-blog .articles-picture { display: block; margin: 1rem 0; }
-.articles-blog.articles-alone { max-width: 46rem; }
-@media (min-width: 60rem) {
+.articles-blog { max-width: 52rem; }
+.articles-blog article:last-of-type { margin-bottom: 1rem; }
+.articles-write { margin: 0; }
+@container (min-width: 46rem) {
   .articles-top:not(.articles-alone) { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
-  .articles-columns:not(.articles-alone) { grid-template-columns: minmax(0, 1fr) 17rem; gap: 3rem; }
 }
-.articles-top + .articles-columns { margin-top: calc(2.5rem * var(--ph-space)); }
+@container (max-width: 30rem) {
+  .articles-hero h2 { font-size: 1.5rem; }
+}
+
+/* The page of an article */
+.articles-heading { max-width: 52rem; }
+.articles-heading h1 { margin: .3rem 0 .7rem; font-size: clamp(1.9rem, 1.3rem + 2.6vw, 3rem); line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+.articles-heading .meta { margin: 0; }
+.articles-heading .by { gap: .45rem; vertical-align: middle; }
+.articles-opening { margin: 1.5rem 0; }
+.articles-opening img { display: block; width: 100%; max-height: 34rem; object-fit: cover; border-radius: var(--ph-radius); }
+.designed .articles-text { margin-block: 1.5rem; font-size: 1.12em; line-height: 1.75; }
+.designed .articles-text img { max-width: 100%; height: auto; border-radius: var(--ph-radius); }

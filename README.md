@@ -2,15 +2,15 @@
 
 Sections for articles, with pictures, a table of contents and a page of their own. An official extension for [Phurmur](https://github.com/gaspware/phurmur) 0.15 or newer, in English and Norwegian.
 
-- A topic in the sections you choose is an article: it shows how long it takes to read, and from three headings it gets a table of contents. Replies are the comments.
+- A topic in the sections you choose is an article: a page with a large title and picture, how long it takes to read, and a table of contents from three headings. The replies are the comments below. Turn that off in the settings to keep the usual thread.
 - All articles are at `/x/articles/`, with the first picture of each. Add that address to the menu of your forum.
-- **Three front pages** to choose from under **Admin → Front page**, with Phurmur 0.19 or newer:
+- **Three front pages** to choose from under **Admin → Front page**. The forum itself moves to `/forum` and gets a link at the top.
   - *Magazine*: one big article, others beside it, and a row for each section. Pin an article in its section to keep it on top.
   - *Blog*: one article below the other, with a large picture and the first lines of each.
   - *Cards*: a grid with the newest one larger.
+- **Arrange them yourself** under **Admin → Layout**: the front pages, the page of an article and the page with all articles are made of blocks that you can move, change, add and remove, with room for some on the left and the right. The blocks are *Big article*, *Row of articles*, *Articles below each other*, *Latest articles*, *Sections with articles*, *More to read*, *New in the forum* and *Button to write an article*, and they can go on any other page too.
 
-  The newest topics from the forum can stand beside them. The forum itself moves to `/forum` and gets a link at the top.
-- The block **Latest articles** puts some of them on the forum's own front page instead.
+The front pages, layouts and article pages need Phurmur 0.20. With an older one the rest still works.
 
 Choose the sections on the page of the extension under **Admin → Extensions**. To decide who writes articles, set who may start topics in those sections under **Admin → Groups**. Nothing is stored apart from the topics, so turning it off loses nothing.
 

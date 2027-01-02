@@ -8,7 +8,7 @@ before(async () => {
   await f.sql`INSERT INTO sections (name, slug) VALUES ('Blog', 'blog'), ('Guides', 'guides')`
   await f.forum.permissions.load(f.sql)
   const rows = await f.sql`SELECT id FROM sections WHERE slug IN ('blog', 'guides')`
-  await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles', forumTopics: 'yes', ...Object.fromEntries(rows.map((s) => [`sections.${s.id}`, 'yes'])) })
+  await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles', articlePage: 'yes', ...Object.fromEntries(rows.map((s) => [`sections.${s.id}`, 'yes'])) })
   bo = await f.member('bo')
 })
 after(() => f?.close())
@@ -26,6 +26,16 @@ test('an article has a table of contents and leads to others', async () => {
   await bo.post(`/t/${other.split('/')[2]}/reply`, { body: '## A\n\n## B\n\n## C' })
   assert.doesNotMatch((await bo.get(other)).text, /articles-contents/)
   assert.doesNotMatch((await bo.get(await write('general', 'Plain', body))).text, /articles-contents|minutes to read|More to read/)
+  assert.deepEqual(f.errors, [])
+})
+
+test('an article is a page with comments', async () => {
+  const article = await write('blog', 'With a picture', '![A knot](/uploads/0123456789abcdef0123456789abcdef.webp)\n\nThe text')
+  await f.admin.post(`/t/${article.split('/')[2]}/reply`, { body: 'Well put' })
+  const page = (await bo.get(article)).text
+  assert.match(page, /<h1>With a picture<\/h1>[^]*1 minute to read[^]*articles-opening"><img[^]*articles-text">\s*<p>The text[^]*Comments<\/h2>[^]*Well put[^]*<aside[^]*More to read/)
+  assert.equal(page.match(/<img [^>]*0123456789abcdef/g).length, 1)
+  assert.match((await bo.get('/s/blog/new')).text, /Publish article/)
   assert.deepEqual(f.errors, [])
 })
 
@@ -75,13 +85,20 @@ test('front pages', async () => {
     const [topic] = await f.sql`INSERT INTO topics (section_id, author_id, title) VALUES (${id}, ${bo.id}, ${`Entry ${i}`}) RETURNING id`
     await f.sql`INSERT INTO posts (topic_id, author_id, number, body) VALUES (${topic.id}, ${bo.id}, 1, 'Text')`
   }
-  assert.match((await visitor.get('/')).text, /href="\/\?page=2"/)
+  assert.match((await visitor.get('/')).text, /href="\?page=2"/)
   const second = (await visitor.get('/?page=2')).text
-  assert.match(second, /Long read[^]*href="\/">Newer/)
+  assert.match(second, /Long read[^]*href="\?page=1">Newer/)
   assert.doesNotMatch(second, /Entry/)
-  assert.equal((await visitor.get('/?page=9')).location, '/')
-  await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles', [`sections.${id}`]: 'yes' })
-  assert.doesNotMatch((await visitor.get('/')).text, /New in the forum/)
+  assert.equal((await visitor.get('/?page=20')).location, '/')
+  // The admin arranges the page.
+  const arrange = (layout) => f.admin.post('/admin/layout/articles:blog', { layout: JSON.stringify(layout) })
+  assert.match((await f.admin.get('/admin/layout/articles:blog')).text, /Articles: Blog/)
+  await arrange({ left: [{ type: 'articles-more', data: { title: 'Also' } }], main: [{ type: 'articles-blog', data: { limit: 2, length: 0 } }] })
+  const arranged = (await visitor.get('/')).text
+  assert.match(arranged, /Entry 6[^]*Entry 5[^]*at-left[^]*Also/)
+  assert.doesNotMatch(arranged, /New in the forum/)
+  await f.admin.post('/admin/layout/articles:blog/reset', {})
+  assert.match((await visitor.get('/')).text, /New in the forum/)
   // Without articles to read, the forum shows.
   await f.admin.post('/admin/extensions/articles/settings', { title: 'Articles' })
   assert.match((await visitor.get('/')).text, /href="\/s\/general"/)
