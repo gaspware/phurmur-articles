@@ -35,7 +35,9 @@ test('an article is a page with comments', async () => {
   const page = (await bo.get(article)).text
   assert.match(page, /<h1>With a picture<\/h1>[^]*1 minute to read[^]*articles-opening"><img[^]*articles-text">\s*<p>The text[^]*Comments<\/h2>[^]*Well put[^]*<aside[^]*More to read/)
   assert.equal(page.match(/<img [^>]*0123456789abcdef/g).length, 1)
-  assert.match((await bo.get('/s/blog/new')).text, /Publish article/)
+  const wide = (await bo.get(await write('blog', 'Wide', '::::wide\n![A knot](/uploads/0123456789abcdef0123456789abcdef.webp "On the quay")\n::::\n\n::::note Bring\nRope\n::::'))).text
+  assert.match(wide, /articles-opening"><img[^>]*><figcaption>On the quay<\/figcaption><\/figure>[^]*articles-text">\s*<div class="md-note"/)
+  assert.match((await bo.get('/s/blog/new')).text, /data-blocks="yes"[^]*Publish article/)
   assert.deepEqual(f.errors, [])
 })
 

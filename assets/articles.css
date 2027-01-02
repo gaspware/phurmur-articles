@@ -81,5 +81,10 @@
 .articles-heading .by { gap: .45rem; vertical-align: middle; }
 .articles-opening { margin: 1.5rem 0; }
 .articles-opening img { display: block; width: 100%; max-height: 34rem; object-fit: cover; border-radius: var(--ph-radius); }
-.designed .articles-text { margin-block: 1.5rem; font-size: 1.12em; line-height: 1.75; }
+.articles-opening figcaption { margin-top: .5rem; font-size: .9rem; color: var(--ph-quiet); }
+/* Wide images and rows of images get the whole width, and the text stays easy to read. */
+.designed .articles-text { max-width: none; }
+.designed .articles-text > * { max-width: 44rem; }
+.designed .articles-text > :is(.md-wide, .md-gallery) { max-width: none; margin-block: 2rem; }
+.designed .articles-text { margin-block: 1rem 1.5rem; font-size: 1.12em; line-height: 1.75; }
 .designed .articles-text img { max-width: 100%; height: auto; border-radius: var(--ph-radius); }
