@@ -274,6 +274,8 @@ export default function (phurmur) {
     const writeIn = (one ? [one] : sections).filter((s) => can('topic.create', s.id))
     return {
       title: one ? one.name : pageTitle(), layout: 'all',
+      // For search engines and shared links. Phurmur before 0.20.1 leaves it out.
+      meta: { description: one?.description || undefined, path: address({ page: page > 1 ? page : undefined }) },
       body: html`
         ${sections.length > 1 && html`<nav class="tabs" aria-label="${t('Sections')}"><a href="${phurmur.url('')}"${!one && html` aria-current="page"`}>${t('All')}</a>${sections.map((s) => html`<a href="${phurmur.url('')}?section=${s.slug}"${s === one && html` aria-current="page"`}>${s.name}</a>`)}</nav>`}
         ${writeIn.length === 1 && html`<p><a class="button" href="/s/${writeIn[0].slug}/new">${t('Write an article')}</a></p>`}

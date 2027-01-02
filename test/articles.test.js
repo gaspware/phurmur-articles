@@ -44,6 +44,7 @@ test('the page with all articles', async () => {
   const all = (await f.visitor().get('/x/articles/')).text
   for (const title of ['Long read', 'Another', 'How to knot', '1 comment<']) assert.ok(all.includes(title), title)
   assert.doesNotMatch(all, /Plain|Write an article/)
+  assert.match((await f.visitor().get('/x/articles/?utm=1&section=guides')).text, /rel="canonical" href="[^"]*\/x\/articles\/\?section=guides"/)
   const guides = (await bo.get('/x/articles/?section=guides')).text
   assert.match(guides, /How to knot[^]*Take a rope/)
   assert.match(guides, /href="\/s\/guides\/new">Write an article/)
